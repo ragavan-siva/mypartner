@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AeroMark · Travel Ticket Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #080c14;
+  --surface: #0d1320;
+  --card: #111827;
+  --card2: #161f2e;
+  --border: #1e2d42;
+  --accent: #00d4ff;
+  --accent2: #0099cc;
+  --gold: #f5c542;
+  --green: #00e5a0;
+  --text: #e8f0fe;
+  --muted: #6b8098;
+  --danger: #ff4d6d;
+  --glass: rgba(13,19,32,0.85);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Sora',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+/* Animated background */
+body::before{
+  content:'';
+  position:fixed;top:0;left:0;right:0;bottom:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 10%, rgba(0,212,255,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 80% 80%, rgba(0,153,204,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 60% 30%, rgba(245,197,66,0.03) 0%, transparent 50%);
+  pointer-events:none;z-index:0;
+}
+
+/* HEADER */
+.header{
+  position:relative;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 40px;
+  border-bottom:1px solid var(--border);
+  background:rgba(8,12,20,0.9);
+  backdrop-filter:blur(20px);
+}
+.logo{
+  display:flex;align-items:center;gap:12px;
+}
+.logo-icon{
+  width:38px;height:38px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
+}
+.logo-text{
+  font-size:20px;font-weight:800;
+  background:linear-gradient(90deg,var(--accent),#fff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-0.5px;
+}
+.logo-sub{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:2px;}
+.header-badge{
+  background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);
+  padding:6px 14px;border-radius:20px;
+  font-size:11px;color:var(--accent);font-family:'Space Mono',monospace;letter-spacing:1px;
+}
+
+/* MAIN LAYOUT */
+.main{
+  position:relative;z-index:1;
+  display:grid;grid-template-columns:380px 1fr;
+  gap:0;min-height:calc(100vh - 73px);
+}
+
+/* SIDEBAR */
+.sidebar{
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  padding:24px;
+  display:flex;flex-direction:column;gap:20px;
+  overflow-y:auto;max-height:calc(100vh - 73px);
+}
+.sidebar::-webkit-scrollbar{width:4px;}
+.sidebar::-webkit-scrollbar-track{background:transparent;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+.section-title{
+  font-size:11px;font-family:'Space Mono',monospace;
+  letter-spacing:2px;color:var(--muted);
+  text-transform:uppercase;margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* Upload areas */
+.upload-zone{
+  border:2px dashed var(--border);
+  border-radius:14px;
+  padding:28px 20px;
+  text-align:center;
+  cursor:pointer;
+  transition:all 0.3s;
+  position:relative;
+  overflow:hidden;
+  background:var(--card);
+}
+.upload-zone:hover,.upload-zone.dragover{
+  border-color:var(--accent);
+  background:rgba(0,212,255,0.05);
+}
+.upload-zone input{
+  position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;
+}
+.upload-icon{font-size:28px;margin-bottom:10px;}
+.upload-title{font-size:13px;font-weight:600;margin-bottom:4px;}
+.upload-sub{font-size:11px;color:var(--muted);}
+.upload-status{
+  display:none;
+  background:rgba(0,229,160,0.1);border:1px solid rgba(0,229,160,0.3);
+  border-radius:8px;padding:8px 12px;
+  font-size:12px;color:var(--green);margin-top:10px;
+  align-items:center;gap:6px;
+}
+.upload-status.show{display:flex;}
+
+/* Controls */
+.control-group{
+  background:var(--card);border-radius:12px;padding:16px;
+}
+.control-row{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;
+}
+.control-label{font-size:12px;font-weight:500;color:var(--text);}
+.control-value{
+  font-size:11px;font-family:'Space Mono',monospace;
+  color:var(--accent);min-width:40px;text-align:right;
+}
+.slider-wrap{position:relative;margin-bottom:8px;}
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:4px;
+  background:var(--border);border-radius:2px;outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;
+  background:var(--accent);border-radius:50%;
+  box-shadow:0 0 10px rgba(0,212,255,0.5);
+  cursor:pointer;transition:transform 0.2s;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);}
+.range-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px;}
+
+/* Page selector */
+.page-tabs{
+  display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;
+}
+.page-tab{
+  padding:5px 12px;border-radius:6px;font-size:11px;font-weight:600;
+  border:1px solid var(--border);background:transparent;color:var(--muted);
+  cursor:pointer;transition:all 0.2s;font-family:'Sora',sans-serif;
+}
+.page-tab.active{
+  background:var(--accent);border-color:var(--accent);color:#000;
+}
+.page-tab:hover:not(.active){border-color:var(--accent);color:var(--accent);}
+
+/* Toggle */
+.toggle-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.toggle-row:last-child{border-bottom:none;padding-bottom:0;}
+.toggle-label{font-size:12px;color:var(--text);}
+.toggle{
+  position:relative;width:36px;height:20px;
+  background:var(--border);border-radius:10px;
+  cursor:pointer;transition:background 0.3s;
+}
+.toggle.on{background:var(--accent);}
+.toggle::after{
+  content:'';position:absolute;top:3px;left:3px;
+  width:14px;height:14px;border-radius:50%;
+  background:#fff;transition:transform 0.3s;
+}
+.toggle.on::after{transform:translateX(16px);}
+
+/* Banner height control */
+.banner-preview{
+  border-radius:8px;overflow:hidden;margin-bottom:10px;
+  border:1px solid var(--border);display:none;min-height:50px;
+  background:var(--card2);position:relative;
+}
+.banner-preview img{width:100%;display:block;}
+.banner-preview.show{display:block;}
+
+/* Buttons */
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 20px;border-radius:10px;font-size:13px;font-weight:600;
+  cursor:pointer;border:none;font-family:'Sora',sans-serif;
+  transition:all 0.25s;letter-spacing:0.3px;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#000;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 25px rgba(0,212,255,0.3);}
+.btn-primary:active{transform:translateY(0);}
+.btn-primary:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none;}
+.btn-ghost{
+  background:transparent;border:1px solid var(--border);color:var(--muted);
+}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{background:rgba(255,77,109,0.1);border:1px solid rgba(255,77,109,0.3);color:var(--danger);}
+.btn-danger:hover{background:rgba(255,77,109,0.2);}
+.btn-gold{
+  background:linear-gradient(135deg,var(--gold),#e0a800);color:#000;
+}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 8px 25px rgba(245,197,66,0.3);}
+.btn-gold:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none;}
+
+/* PREVIEW AREA */
+.preview-area{
+  display:flex;flex-direction:column;
+  background:var(--bg);
+  overflow:hidden;
+}
+.preview-toolbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 24px;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  gap:12px;flex-wrap:wrap;
+}
+.preview-info{
+  display:flex;align-items:center;gap:16px;
+}
+.info-chip{
+  background:var(--card);border:1px solid var(--border);
+  padding:5px 12px;border-radius:6px;
+  font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);
+}
+.info-chip span{color:var(--accent);font-weight:700;}
+.preview-actions{display:flex;gap:8px;}
+
+.preview-container{
+  flex:1;overflow:auto;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:32px;
+  background:
+    radial-gradient(circle at 20% 50%, rgba(0,212,255,0.03) 0%, transparent 50%),
+    repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,0.02) 39px,rgba(255,255,255,0.02) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,0.02) 39px,rgba(255,255,255,0.02) 40px);
+}
+.preview-container::-webkit-scrollbar{width:6px;height:6px;}
+.preview-container::-webkit-scrollbar-track{background:transparent;}
+.preview-container::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* The ticket preview itself */
+#ticketPreview{
+  background:#fff;
+  width:794px;
+  min-height:200px;
+  border-radius:4px;
+  overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,0.6),0 0 0 1px rgba(255,255,255,0.05);
+  position:relative;
+}
+.preview-placeholder{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:500px;
+  color:var(--muted);text-align:center;gap:16px;
+  padding:40px;
+}
+.placeholder-icon{font-size:56px;opacity:0.3;}
+.placeholder-title{font-size:20px;font-weight:600;opacity:0.5;}
+.placeholder-sub{font-size:13px;opacity:0.35;max-width:280px;line-height:1.6;}
+
+/* Page canvases in preview */
+.page-canvas-wrap{
+  position:relative;
+  overflow:hidden;
+}
+.crop-indicator{
+  position:absolute;left:0;right:0;
+  background:rgba(255,77,109,0.15);
+  border:2px dashed rgba(255,77,109,0.6);
+  pointer-events:none;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:rgba(255,77,109,0.9);font-weight:600;
+  font-family:'Space Mono',monospace;letter-spacing:1px;
+}
+.crop-indicator.top{top:0;}
+.crop-indicator.bottom{bottom:0;}
+
+/* Loading overlay */
+#loadingOverlay{
+  position:fixed;inset:0;z-index:1000;
+  background:rgba(8,12,20,0.92);backdrop-filter:blur(12px);
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+}
+#loadingOverlay.show{display:flex;}
+.loading-spinner{
+  width:50px;height:50px;
+  border:3px solid var(--border);
+  border-top-color:var(--accent);
+  border-radius:50%;
+  animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-size:14px;color:var(--text);font-weight:500;}
+.loading-sub{font-size:12px;color:var(--muted);}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:24px;right:24px;z-index:2000;
+  background:var(--card);border:1px solid var(--border);
+  padding:14px 20px;border-radius:10px;
+  display:flex;align-items:center;gap:10px;
+  font-size:13px;font-weight:500;
+  transform:translateY(80px);opacity:0;
+  transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 10px 30px rgba(0,0,0,0.4);
+  max-width:320px;
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{border-left:3px solid var(--green);}
+.toast.error{border-left:3px solid var(--danger);}
+.toast.info{border-left:3px solid var(--accent);}
+.toast-icon{font-size:18px;}
+
+/* Progress bar */
+.progress-bar{
+  height:2px;background:var(--border);border-radius:1px;
+  overflow:hidden;margin-top:8px;display:none;
+}
+.progress-bar.show{display:block;}
+.progress-fill{
+  height:100%;background:linear-gradient(90deg,var(--accent),var(--green));
+  border-radius:1px;transition:width 0.3s;width:0%;
+}
+
+/* Responsive */
+@media(max-width:900px){
+  .main{grid-template-columns:1fr;}
+  .sidebar{max-height:none;border-right:none;border-bottom:1px solid var(--border);}
+  .preview-container{padding:16px;}
+  #ticketPreview{width:100%;max-width:794px;}
+  .header{padding:16px 20px;}
+}
+@media(max-width:600px){
+  .header-badge{display:none;}
+  .preview-toolbar{padding:10px 16px;}
+}
+
+/* Number input */
+input[type=number]{
+  background:var(--card2);border:1px solid var(--border);
+  color:var(--text);padding:6px 10px;border-radius:6px;
+  font-size:12px;font-family:'Space Mono',monospace;
+  width:70px;text-align:center;outline:none;
+}
+input[type=number]:focus{border-color:var(--accent);}
+
+/* Divider */
+.divider{height:1px;background:var(--border);margin:4px 0;}
+
+/* Zoom controls */
+.zoom-controls{display:flex;align-items:center;gap:6px;}
+.zoom-btn{
+  width:28px;height:28px;border-radius:6px;
+  background:var(--card);border:1px solid var(--border);
+  color:var(--text);cursor:pointer;font-size:14px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;
+}
+.zoom-btn:hover{border-color:var(--accent);color:var(--accent);}
+.zoom-val{font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);min-width:35px;text-align:center;}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">✈</div>
+    <div>
+      <div class="logo-text">AeroMark</div>
+      <div class="logo-sub">TICKET STUDIO</div>
+    </div>
+  </div>
+  <div class="header-badge">OFFLINE · NO BACKEND</div>
+</header>
+
+<div class="main">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- PDF Upload -->
+    <div>
+      <div class="section-title">01 · Airline PDF</div>
+      <div class="upload-zone" id="pdfZone">
+        <input type="file" id="pdfInput" accept=".pdf">
+        <div class="upload-icon">📄</div>
+        <div class="upload-title">Drop Airline Ticket PDF</div>
+        <div class="upload-sub">Air India · IndiGo · Emirates · Singapore Airlines</div>
+        <div class="upload-status" id="pdfStatus">
+          <span>✓</span><span id="pdfStatusText"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner Upload -->
+    <div>
+      <div class="section-title">02 · Agency Banner</div>
+      <div class="upload-zone" id="bannerZone">
+        <input type="file" id="bannerInput" accept="image/jpg,image/jpeg,image/png,image/webp">
+        <div class="upload-icon">🖼️</div>
+        <div class="upload-title">Upload Agency Banner</div>
+        <div class="upload-sub">JPG · PNG · WEBP — Full width at top</div>
+        <div class="upload-status" id="bannerStatus">
+          <span>✓</span><span>Banner loaded</span>
+        </div>
+      </div>
+      <div class="banner-preview" id="bannerPreview">
+        <img id="bannerImg" src="" alt="Banner">
+      </div>
+    </div>
+
+    <!-- Banner Height -->
+    <div class="control-group" id="bannerHeightGroup" style="display:none;">
+      <div class="section-title">Banner Size</div>
+      <div class="control-row">
+        <span class="control-label">Banner Height (px)</span>
+        <span class="control-value" id="bannerHeightVal">80</span>
+      </div>
+      <div class="slider-wrap">
+        <input type="range" id="bannerHeightSlider" min="40" max="200" value="80">
+        <div class="range-labels"><span>Slim</span><span>Tall</span></div>
+      </div>
+    </div>
+
+    <!-- Page Crop Controls -->
+    <div class="control-group" id="cropControls" style="display:none;">
+      <div class="section-title">03 · Crop Controls</div>
+
+      <div id="pageTabs" class="page-tabs"></div>
+
+      <!-- Top crop -->
+      <div class="control-row">
+        <span class="control-label">✂ Remove from Top</span>
+        <input type="number" id="topCropNum" value="0" min="0" max="100">
+      </div>
+      <div class="slider-wrap">
+        <input type="range" id="topCropSlider" min="0" max="95" value="0">
+        <div class="range-labels"><span>0%</span><span>95%</span></div>
+      </div>
+
+      <div class="divider" style="margin:10px 0;"></div>
+
+      <!-- Bottom crop -->
+      <div class="control-row">
+        <span class="control-label">✂ Remove from Bottom</span>
+        <input type="number" id="bottomCropNum" value="0" min="0" max="100">
+      </div>
+      <div class="slider-wrap">
+        <input type="range" id="bottomCropSlider" min="0" max="95" value="0">
+        <div class="range-labels"><span>0%</span><span>95%</span></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <button class="btn btn-ghost" style="width:100%;font-size:12px;padding:9px;" onclick="applySmartCrop()">
+          🤖 Auto Smart Crop
+        </button>
+      </div>
+    </div>
+
+    <!-- Options -->
+    <div class="control-group" id="optionsGroup" style="display:none;">
+      <div class="section-title">04 · Output Options</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Merge all pages into one</span>
+        <div class="toggle on" id="mergeToggle" onclick="this.classList.toggle('on');updatePreview();"></div>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Show crop indicators</span>
+        <div class="toggle on" id="indicatorToggle" onclick="this.classList.toggle('on');updatePreview();"></div>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">White background</span>
+        <div class="toggle on" id="bgToggle" onclick="this.classList.toggle('on');updatePreview();"></div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn btn-gold" id="exportBtn" disabled onclick="exportPDF()">
+        ⬇ Export Branded PDF
+      </button>
+      <div class="progress-bar" id="exportProgress">
+        <div class="progress-fill" id="exportProgressFill"></div>
+      </div>
+      <button class="btn btn-danger" onclick="resetAll()">↺ Reset Everything</button>
+    </div>
+
+  </aside>
+
+  <!-- PREVIEW AREA -->
+  <div class="preview-area">
+    <div class="preview-toolbar">
+      <div class="preview-info">
+        <div class="info-chip">Pages: <span id="pageCount">—</span></div>
+        <div class="info-chip">Output: <span id="outputSize">—</span></div>
+        <div class="info-chip">Status: <span id="statusChip" style="color:var(--muted)">Waiting</span></div>
+      </div>
+      <div class="preview-actions">
+        <div class="zoom-controls">
+          <button class="zoom-btn" onclick="adjustZoom(-0.1)">−</button>
+          <div class="zoom-val" id="zoomVal">100%</div>
+          <button class="zoom-btn" onclick="adjustZoom(0.1)">+</button>
+        </div>
+        <button class="btn btn-ghost" style="padding:7px 14px;font-size:12px;" onclick="refreshPreview()">↻ Refresh</button>
+      </div>
+    </div>
+
+    <div class="preview-container" id="previewContainer">
+      <div id="ticketPreview">
+        <div class="preview-placeholder">
+          <div class="placeholder-icon">✈</div>
+          <div class="placeholder-title">Upload a PDF to begin</div>
+          <div class="placeholder-sub">Your branded ticket preview will appear here. Upload an airline ticket PDF and your agency banner to get started.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">Processing PDF...</div>
+  <div class="loading-sub" id="loadingSub">Please wait</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon">✓</span>
+  <span id="toastMsg">Done</span>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────────────────
+const state = {
+  pdfDoc: null,
+  totalPages: 0,
+  pageCanvases: [],      // raw full canvases per page
+  bannerDataUrl: null,
+  bannerHeight: 80,
+  currentPage: 1,
+  zoom: 1,
+  // per-page crop settings
+  cropSettings: [],      // [{topPct, bottomPct}, ...]
+};
+
+// Set up PDF.js worker
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ─────────────────────────────────────────────────────────
+// Drag-and-drop upload zones
+// ─────────────────────────────────────────────────────────
+['pdfZone','bannerZone'].forEach(id => {
+  const zone = document.getElementById(id);
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    if (id === 'pdfZone') handlePDF(file);
+    else handleBanner(file);
+  });
+});
+
+document.getElementById('pdfInput').addEventListener('change', e => {
+  if (e.target.files[0]) handlePDF(e.target.files[0]);
+});
+document.getElementById('bannerInput').addEventListener('change', e => {
+  if (e.target.files[0]) handleBanner(e.target.files[0]);
+});
+
+// ─────────────────────────────────────────────────────────
+// PDF Loading
+// ─────────────────────────────────────────────────────────
+async function handlePDF(file) {
+  if (!file.name.endsWith('.pdf')) { showToast('Please upload a PDF file','error'); return; }
+  showLoading('Reading PDF...', 'Rendering pages at high quality');
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+    state.pdfDoc = await loadingTask.promise;
+    state.totalPages = state.pdfDoc.numPages;
+    state.pageCanvases = [];
+    state.cropSettings = [];
+
+    for (let i = 0; i < state.totalPages; i++) {
+      state.cropSettings.push({ topPct: 0, bottomPct: 0 });
+    }
+
+    // Render each page to canvas
+    for (let i = 1; i <= state.totalPages; i++) {
+      updateLoadingText(`Rendering page ${i} of ${state.totalPages}...`, 'High resolution rendering');
+      const canvas = await renderPage(i);
+      state.pageCanvases.push(canvas);
+    }
+
+    // Status updates
+    document.getElementById('pageCount').textContent = state.totalPages;
+    document.getElementById('pdfStatusText').textContent = `${file.name} · ${state.totalPages} page${state.totalPages > 1 ? 's' : ''}`;
+    document.getElementById('pdfStatus').classList.add('show');
+
+    // Show controls
+    document.getElementById('cropControls').style.display = 'block';
+    document.getElementById('optionsGroup').style.display = 'block';
+
+    // Build page tabs
+    buildPageTabs();
+
+    // Apply auto smart crop
+    applySmartCrop();
+
+    updatePreview();
+    updateExportButton();
+    showToast(`PDF loaded · ${state.totalPages} page${state.totalPages > 1 ? 's' : ''}`, 'success');
+  } catch(err) {
+    console.error(err);
+    showToast('Failed to read PDF: ' + err.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+async function renderPage(pageNum) {
+  const page = await state.pdfDoc.getPage(pageNum);
+  const viewport = page.getViewport({ scale: 2.0 }); // 2x for quality
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  await page.render({ canvasContext: ctx, viewport }).promise;
+  return canvas;
+}
+
+// ─────────────────────────────────────────────────────────
+// Banner
+// ─────────────────────────────────────────────────────────
+function handleBanner(file) {
+  const allowed = ['image/jpeg','image/jpg','image/png','image/webp'];
+  if (!allowed.includes(file.type)) { showToast('Use JPG, PNG or WEBP', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    state.bannerDataUrl = e.target.result;
+    document.getElementById('bannerImg').src = state.bannerDataUrl;
+    document.getElementById('bannerPreview').classList.add('show');
+    document.getElementById('bannerStatus').classList.add('show');
+    document.getElementById('bannerHeightGroup').style.display = 'block';
+    updatePreview();
+    updateExportButton();
+    showToast('Agency banner loaded', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
+// Banner height slider
+const bannerSlider = document.getElementById('bannerHeightSlider');
+const bannerVal = document.getElementById('bannerHeightVal');
+bannerSlider.addEventListener('input', () => {
+  state.bannerHeight = parseInt(bannerSlider.value);
+  bannerVal.textContent = state.bannerHeight;
+  updatePreview();
+});
+
+// ─────────────────────────────────────────────────────────
+// Page tabs
+// ─────────────────────────────────────────────────────────
+function buildPageTabs() {
+  const container = document.getElementById('pageTabs');
+  container.innerHTML = '';
+  for (let i = 0; i < state.totalPages; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'page-tab' + (i === 0 ? ' active' : '');
+    btn.textContent = `Page ${i+1}`;
+    btn.dataset.page = i;
+    btn.onclick = () => selectPageTab(i);
+    container.appendChild(btn);
+  }
+  selectPageTab(0);
+}
+
+function selectPageTab(idx) {
+  state.currentPage = idx;
+  document.querySelectorAll('.page-tab').forEach((b,i) => {
+    b.classList.toggle('active', i === idx);
+  });
+  const crop = state.cropSettings[idx];
+  document.getElementById('topCropSlider').value = crop.topPct;
+  document.getElementById('bottomCropSlider').value = crop.bottomPct;
+  document.getElementById('topCropNum').value = crop.topPct;
+  document.getElementById('bottomCropNum').value = crop.bottomPct;
+}
+
+// ─────────────────────────────────────────────────────────
+// Crop controls sync
+// ─────────────────────────────────────────────────────────
+function syncCrop(type, val) {
+  val = Math.max(0, Math.min(95, parseInt(val) || 0));
+  const idx = state.currentPage;
+  if (type === 'top') {
+    state.cropSettings[idx].topPct = val;
+    document.getElementById('topCropSlider').value = val;
+    document.getElementById('topCropNum').value = val;
+  } else {
+    state.cropSettings[idx].bottomPct = val;
+    document.getElementById('bottomCropSlider').value = val;
+    document.getElementById('bottomCropNum').value = val;
+  }
+  updatePreview();
+}
+
+document.getElementById('topCropSlider').addEventListener('input', e => syncCrop('top', e.target.value));
+document.getElementById('bottomCropSlider').addEventListener('input', e => syncCrop('bottom', e.target.value));
+document.getElementById('topCropNum').addEventListener('change', e => syncCrop('top', e.target.value));
+document.getElementById('bottomCropNum').addEventListener('change', e => syncCrop('bottom', e.target.value));
+
+// ─────────────────────────────────────────────────────────
+// Smart crop detection (heuristic for airline tickets)
+// ─────────────────────────────────────────────────────────
+function applySmartCrop() {
+  if (!state.pageCanvases.length) return;
+
+  for (let i = 0; i < state.totalPages; i++) {
+    const canvas = state.pageCanvases[i];
+    const ctx = canvas.getContext('2d');
+    const h = canvas.height;
+    const w = canvas.width;
+
+    if (i === 0) {
+      // First page: detect top booking header (usually first 15-22%)
+      // Scan rows from top to find where real ticket content starts
+      // Heuristic: look for dense content rows
+      const topCrop = detectTopCrop(ctx, w, h);
+      const bottomCrop = detectBottomCrop(ctx, w, h);
+      state.cropSettings[i] = { topPct: topCrop, bottomPct: 0 };
+    } else {
+      // Subsequent pages: crop bottom payment/footer sections
+      const bottomCrop = detectBottomCrop(ctx, w, h);
+      state.cropSettings[i] = { topPct: 0, bottomPct: bottomCrop };
+    }
+  }
+
+  // Update UI for currently selected page
+  selectPageTab(state.currentPage);
+  updatePreview();
+}
+
+function detectTopCrop(ctx, w, h) {
+  // Sample pixel darkness at various vertical positions
+  // Find first "content dense" region that's not just header whitespace + booking info
+  // For Air India style tickets: booking section ~15%, barcode section starts
+  const sampleRows = 100;
+  const rowScores = [];
+
+  for (let row = 0; row < sampleRows; row++) {
+    const y = Math.floor((row / sampleRows) * h * 0.4); // check top 40%
+    let darkPixels = 0;
+    const step = Math.max(1, Math.floor(w / 80));
+    for (let x = 0; x < w; x += step) {
+      const d = ctx.getImageData(x, y, 1, 1).data;
+      const brightness = (d[0] + d[1] + d[2]) / 3;
+      if (brightness < 200) darkPixels++;
+    }
+    rowScores.push({ row, y, score: darkPixels });
+  }
+
+  // Find first dense region: find a run of high-score rows
+  // Look for the region below the header block
+  let firstDenseBlock = -1;
+  let consecutiveDense = 0;
+  for (let i = 20; i < rowScores.length; i++) {
+    if (rowScores[i].score > 3) {
+      consecutiveDense++;
+      if (consecutiveDense >= 3 && firstDenseBlock === -1) {
+        firstDenseBlock = i - 3;
+      }
+    } else {
+      consecutiveDense = 0;
+    }
+  }
+
+  if (firstDenseBlock > 0) {
+    const topY = rowScores[firstDenseBlock].y;
+    const topPct = Math.round((topY / h) * 100);
+    return Math.min(Math.max(topPct - 2, 0), 35);
+  }
+  return 15; // fallback
+}
+
+function detectBottomCrop(ctx, w, h) {
+  // Look for payment/footer section from the bottom
+  // These sections typically contain "TOTAL AMOUNT", "IMPORTANT INFORMATION"
+  // Heuristic: find last dense content band, crop ~20% from bottom typically
+  const sampleRows = 60;
+  let lastDenseRow = sampleRows - 1;
+
+  for (let row = sampleRows - 1; row >= 0; row--) {
+    const y = Math.floor(h - ((row / sampleRows) * h * 0.45));
+    let darkPixels = 0;
+    const step = Math.max(1, Math.floor(w / 60));
+    for (let x = w*0.1; x < w*0.9; x += step) {
+      const d = ctx.getImageData(x, y, 1, 1).data;
+      const brightness = (d[0] + d[1] + d[2]) / 3;
+      if (brightness < 180) darkPixels++;
+    }
+    if (darkPixels > 2) {
+      lastDenseRow = row;
+      break;
+    }
+  }
+
+  const bottomPct = Math.round((lastDenseRow / sampleRows) * 45);
+  return Math.min(Math.max(bottomPct - 3, 0), 40);
+}
+
+// ─────────────────────────────────────────────────────────
+// Preview rendering
+// ─────────────────────────────────────────────────────────
+let previewDebounce = null;
+function updatePreview() {
+  clearTimeout(previewDebounce);
+  previewDebounce = setTimeout(renderPreview, 150);
+}
+
+function renderPreview() {
+  if (!state.pageCanvases.length) return;
+
+  const preview = document.getElementById('ticketPreview');
+  const showIndicators = document.getElementById('indicatorToggle').classList.contains('on');
+  const mergeParts = document.getElementById('mergeToggle').classList.contains('on');
+
+  preview.innerHTML = '';
+  preview.style.transform = `scale(${state.zoom})`;
+  preview.style.transformOrigin = 'top center';
+
+  // Banner
+  if (state.bannerDataUrl) {
+    const bannerDiv = document.createElement('div');
+    bannerDiv.style.cssText = `width:100%;height:${state.bannerHeight}px;overflow:hidden;line-height:0;`;
+    const img = document.createElement('img');
+    img.src = state.bannerDataUrl;
+    img.style.cssText = `width:100%;height:${state.bannerHeight}px;object-fit:cover;object-position:center;display:block;`;
+    bannerDiv.appendChild(img);
+    preview.appendChild(bannerDiv);
+  }
+
+  // Pages
+  const pages = mergeParts ? state.pageCanvases : [state.pageCanvases[state.currentPage]];
+  const crops = mergeParts ? state.cropSettings : [state.cropSettings[state.currentPage]];
+
+  let totalHeight = state.bannerDataUrl ? state.bannerHeight : 0;
+
+  pages.forEach((srcCanvas, idx) => {
+    if (!srcCanvas) return;
+    const crop = crops[idx];
+    const srcH = srcCanvas.height;
+    const srcW = srcCanvas.width;
+    const topPx = Math.floor((crop.topPct / 100) * srcH);
+    const bottomPx = Math.floor((crop.bottomPct / 100) * srcH);
+    const visibleH = srcH - topPx - bottomPx;
+    const displayW = 794; // A4-ish width in px
+    const displayH = Math.round(visibleH * (displayW / srcW));
+
+    // Create clipped canvas
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = srcW;
+    outCanvas.height = visibleH;
+    const outCtx = outCanvas.getContext('2d');
+    outCtx.drawImage(srcCanvas, 0, -topPx);
+
+    // Wrapper
+    const wrap = document.createElement('div');
+    wrap.className = 'page-canvas-wrap';
+    wrap.style.cssText = `position:relative;width:${displayW}px;height:${displayH}px;overflow:hidden;`;
+
+    const displayCanvas = document.createElement('canvas');
+    displayCanvas.width = srcW;
+    displayCanvas.height = visibleH;
+    displayCanvas.getContext('2d').drawImage(outCanvas, 0, 0);
+    displayCanvas.style.cssText = `width:${displayW}px;height:${displayH}px;display:block;`;
+    wrap.appendChild(displayCanvas);
+
+    // Crop indicators
+    if (showIndicators) {
+      if (crop.topPct > 0) {
+        const ind = document.createElement('div');
+        ind.className = 'crop-indicator top';
+        ind.style.height = '24px';
+        ind.textContent = `▲ REMOVED TOP ${crop.topPct}%`;
+        wrap.appendChild(ind);
+      }
+      if (crop.bottomPct > 0) {
+        const ind = document.createElement('div');
+        ind.className = 'crop-indicator bottom';
+        ind.style.height = '24px';
+        ind.textContent = `▼ REMOVED BOTTOM ${crop.bottomPct}%`;
+        wrap.appendChild(ind);
+      }
+    }
+
+    preview.appendChild(wrap);
+    totalHeight += displayH;
+  });
+
+  // Update output size info
+  document.getElementById('outputSize').textContent = `794 × ${totalHeight}px`;
+  document.getElementById('statusChip').textContent = 'Ready';
+  document.getElementById('statusChip').style.color = 'var(--green)';
+}
+
+// ─────────────────────────────────────────────────────────
+// Export PDF
+// ─────────────────────────────────────────────────────────
+async function exportPDF() {
+  if (!state.pageCanvases.length) return;
+
+  showLoading('Generating PDF...', 'Compositing pages');
+  setProgress(5);
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const mergeParts = document.getElementById('mergeToggle').classList.contains('on');
+    const pages = mergeParts ? state.pageCanvases : [state.pageCanvases[state.currentPage]];
+    const crops = mergeParts ? state.cropSettings : [state.cropSettings[state.currentPage]];
+
+    // Target width in real px (A4 at 150dpi approx)
+    const targetW = 794 * 2; // high res
+    let allImageData = []; // {dataUrl, w, h}
+
+    // Banner
+    let bannerData = null;
+    if (state.bannerDataUrl) {
+      const bannerCanvas = document.createElement('canvas');
+      const bh = Math.round(state.bannerHeight * (targetW / 794));
+      bannerCanvas.width = targetW;
+      bannerCanvas.height = bh;
+      const bCtx = bannerCanvas.getContext('2d');
+      const img = new Image();
+      await new Promise(res => { img.onload = res; img.src = state.bannerDataUrl; });
+      bCtx.drawImage(img, 0, 0, targetW, bh);
+      bannerData = { dataUrl: bannerCanvas.toDataURL('image/jpeg', 0.95), w: targetW, h: bh };
+    }
+
+    setProgress(20);
+
+    // Render each page segment
+    for (let idx = 0; idx < pages.length; idx++) {
+      updateLoadingText(`Processing page ${idx+1}/${pages.length}...`, 'Applying crop settings');
+      const srcCanvas = pages[idx];
+      const crop = crops[idx];
+      const srcH = srcCanvas.height;
+      const srcW = srcCanvas.width;
+      const topPx = Math.floor((crop.topPct / 100) * srcH);
+      const bottomPx = Math.floor((crop.bottomPct / 100) * srcH);
+      const visibleH = srcH - topPx - bottomPx;
+      const scaledH = Math.round(visibleH * (targetW / srcW));
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = targetW;
+      outCanvas.height = scaledH;
+      const ctx = outCanvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, targetW, scaledH);
+      ctx.drawImage(srcCanvas, 0, topPx, srcW, visibleH, 0, 0, targetW, scaledH);
+      allImageData.push({ dataUrl: outCanvas.toDataURL('image/jpeg', 0.92), w: targetW, h: scaledH });
+
+      setProgress(20 + Math.round((idx + 1) / pages.length * 50));
+    }
+
+    updateLoadingText('Building PDF...', 'Setting dimensions');
+    setProgress(75);
+
+    // Calculate total height
+    let totalH = bannerData ? bannerData.h : 0;
+    allImageData.forEach(d => totalH += d.h);
+
+    // mm conversion (at 150dpi equivalent)
+    const pxToMm = mm => mm * 25.4 / 96;
+    const docW = pxToMm(targetW);
+    const docH = pxToMm(totalH);
+
+    const doc = new jsPDF({
+      orientation: docH > docW ? 'portrait' : 'landscape',
+      unit: 'mm',
+      format: [docW, docH]
+    });
+
+    let yMm = 0;
+
+    if (bannerData) {
+      const bHmm = pxToMm(bannerData.h);
+      doc.addImage(bannerData.dataUrl, 'JPEG', 0, yMm, docW, bHmm);
+      yMm += bHmm;
+    }
+
+    for (const imgData of allImageData) {
+      const hMm = pxToMm(imgData.h);
+      doc.addImage(imgData.dataUrl, 'JPEG', 0, yMm, docW, hMm);
+      yMm += hMm;
+    }
+
+    setProgress(95);
+
+    const ts = new Date().toISOString().slice(0,10);
+    doc.save(`branded-ticket-${ts}.pdf`);
+
+    setProgress(100);
+    showToast('PDF exported successfully! 🎉', 'success');
+  } catch(err) {
+    console.error(err);
+    showToast('Export failed: ' + err.message, 'error');
+  } finally {
+    setTimeout(() => { hideLoading(); resetProgress(); }, 800);
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────
+function updateExportButton() {
+  const ready = state.pageCanvases.length > 0;
+  document.getElementById('exportBtn').disabled = !ready;
+}
+
+function adjustZoom(delta) {
+  state.zoom = Math.min(2, Math.max(0.3, state.zoom + delta));
+  document.getElementById('zoomVal').textContent = Math.round(state.zoom * 100) + '%';
+  if (state.pageCanvases.length) renderPreview();
+}
+
+function refreshPreview() {
+  if (state.pageCanvases.length) renderPreview();
+}
+
+function resetAll() {
+  state.pdfDoc = null;
+  state.totalPages = 0;
+  state.pageCanvases = [];
+  state.bannerDataUrl = null;
+  state.bannerHeight = 80;
+  state.currentPage = 0;
+  state.cropSettings = [];
+  state.zoom = 1;
+
+  document.getElementById('pdfInput').value = '';
+  document.getElementById('bannerInput').value = '';
+  document.getElementById('pdfStatus').classList.remove('show');
+  document.getElementById('bannerStatus').classList.remove('show');
+  document.getElementById('bannerPreview').classList.remove('show');
+  document.getElementById('bannerHeightGroup').style.display = 'none';
+  document.getElementById('cropControls').style.display = 'none';
+  document.getElementById('optionsGroup').style.display = 'none';
+  document.getElementById('pageCount').textContent = '—';
+  document.getElementById('outputSize').textContent = '—';
+  document.getElementById('statusChip').textContent = 'Waiting';
+  document.getElementById('statusChip').style.color = 'var(--muted)';
+  document.getElementById('zoomVal').textContent = '100%';
+  document.getElementById('pageTabs').innerHTML = '';
+
+  const preview = document.getElementById('ticketPreview');
+  preview.style.transform = '';
+  preview.innerHTML = `
+    <div class="preview-placeholder">
+      <div class="placeholder-icon">✈</div>
+      <div class="placeholder-title">Upload a PDF to begin</div>
+      <div class="placeholder-sub">Your branded ticket preview will appear here. Upload an airline ticket PDF and your agency banner to get started.</div>
+    </div>`;
+
+  updateExportButton();
+  showToast('Reset complete', 'info');
+}
+
+function showLoading(text, sub) {
+  document.getElementById('loadingText').textContent = text;
+  document.getElementById('loadingSub').textContent = sub;
+  document.getElementById('loadingOverlay').classList.add('show');
+}
+function updateLoadingText(text, sub) {
+  document.getElementById('loadingText').textContent = text;
+  if (sub) document.getElementById('loadingSub').textContent = sub;
+}
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('show');
+}
+
+let toastTimer;
+function showToast(msg, type='info') {
+  const toast = document.getElementById('toast');
+  const icon = { success:'✓', error:'✕', info:'ℹ' }[type] || 'ℹ';
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastMsg').textContent = msg;
+  toast.className = `toast show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+}
+
+function setProgress(pct) {
+  const bar = document.getElementById('exportProgress');
+  const fill = document.getElementById('exportProgressFill');
+  bar.classList.add('show');
+  fill.style.width = pct + '%';
+}
+function resetProgress() {
+  document.getElementById('exportProgress').classList.remove('show');
+  document.getElementById('exportProgressFill').style.width = '0%';
+}
+</script>
+</body>
+</html>
